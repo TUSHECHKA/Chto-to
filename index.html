@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лесное Выживание</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(to bottom, #1a3a1a, #0d1f0d);
+            color: #e0e0e0;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        #gameContainer {
+            display: flex;
+            flex: 1;
+            position: relative;
+        }
+        
+        #gameCanvas {
+            background: #1a4720;
+            display: block;
+            flex: 1;
+        }
+        
+        #uiContainer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        .stats {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #3a5a3a;
+            pointer-events: none;
+        }
+        
+        .stats h3 {
+            margin-bottom: 10px;
+            color: #7cb342;
+        }
+        
+        .stat {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .stat-bar {
+            width: 150px;
+            height: 12px;
+            background: #333;
+            border-radius: 6px;
+            margin-left: 10px;
+            overflow: hidden;
+        }
+        
+        .stat-fill {
+            height: 100%;
+            border-radius: 6px;
+        }
+        
+        .health-fill {
+            background: #c62828;
+        }
+        
+        .hunger-fill {
+            background: #ff9800;
+        }
+        
+        .thirst-fill {
+            background: #2196f3;
+        }
+        
+        .inventory {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #3a5a3a;
+            pointer-events: none;
+        }
+        
+        .inventory h3 {
+            margin-bottom: 10px;
+            color: #7cb342;
+        }
+        
+        .inventory-items {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .inventory-item {
+            width: 50px;
+            height: 50px;
+            background: rgba(60, 90, 60, 0.5);
+            border: 1px solid #5a7a5a;
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .item-count {
+            font-size: 12px;
+            margin-top: 2px;
+        }
+        
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #3a5a3a;
+            pointer-events: none;
+        }
+        
+        .controls h3 {
+            margin-bottom: 10px;
+            color: #7cb342;
+        }
+        
+        .control-item {
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .key {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            background: rgba(100, 100, 100, 0.7);
+            border-radius: 5px;
+            text-align: center;
+            line-height: 30px;
+            margin-right: 10px;
+            border: 1px solid #aaa;
+        }
+        
+        .day-counter {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #3a5a3a;
+            text-align: center;
+            pointer-events: none;
+        }
+        
+        .day-counter h3 {
+            color: #7cb342;
+            margin-bottom: 5px;
+        }
+        
+        .message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px 40px;
+            border-radius: 10px;
+            border: 1px solid #7cb342;
+            text-align: center;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+        
+        .message.show {
+            opacity: 1;
+        }
+        
+        .building-menu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #7cb342;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: auto;
+        }
+        
+        .building-option {
+            padding: 10px 20px;
+            background: rgba(60, 90, 60, 0.5);
+            border: 1px solid #5a7a5a;
+            border-radius: 5px;
+            color: #e0e0e0;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .building-option:hover {
+            background: rgba(80, 110, 80, 0.7);
+        }
+        
+        .building-option.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        <div id="uiContainer">
+            <div class="stats">
+                <h3>Состояние</h3>
+                <div class="stat">
+                    <span>Здоровье:</span>
+                    <div class="stat-bar">
+                        <div class="stat-fill health-fill" id="healthBar"></div>
+                    </div>
+                </div>
+                <div class="stat">
+                    <span>Голод:</span>
+                    <div class="stat-bar">
+                        <div class="stat-fill hunger-fill" id="hungerBar"></div>
+                    </div>
+                </div>
+                <div class="stat">
+                    <span>Жажда:</span>
+                    <div class="stat-bar">
+                        <div class="stat-fill thirst-fill" id="thirstBar"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="inventory">
+                <h3>Инвентарь</h3>
+                <div class="inventory-items">
+                    <div class="inventory-item" id="woodItem">
+                        <span>Дерево</span>
+                        <span class="item-count" id="woodCount">0</span>
+                    </div>
+                    <div class="inventory-item" id="stoneItem">
+                        <span>Камень</span>
+                        <span class="item-count" id="stoneCount">0</span>
+                    </div>
+                    <div class="inventory-item" id="foodItem">
+                        <span>Еда</span>
+                        <span class="item-count" id="foodCount">0</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <h3>Управление</h3>
+                <div class="control-item">
+                    <div class="key">WASD</div>
+                    <span>Движение</span>
+                </div>
+                <div class="control-item">
+                    <div class="key">E</div>
+                    <span>Собрать ресурс</span>
+                </div>
+                <div class="control-item">
+                    <div class="key">B</div>
+                    <span>Меню строительства</span>
+                </div>
+                <div class="control-item">
+                    <div class="key">F</div>
+                    <span>Поесть/Выпить</span>
+                </div>
+            </div>
+            
+            <div class="day-counter">
+                <h3>День</h3>
+                <span id="dayCount">1</span>
+            </div>
+            
+            <div class="message" id="message">
+                Добро пожаловать в Лесное Выживание!
+            </div>
+            
+            <div class="building-menu" id="buildingMenu">
+                <h3>Строительство</h3>
+                <div class="building-option" id="buildShelter">Построить укрытие (5 дерева)</div>
+                <div class="building-option" id="buildFire">Развести костер (3 дерева, 2 камня)</div>
+                <div class="building-option" id="buildTrap">Установить ловушку (2 дерева, 1 камень)</div>
+                <div class="building-option" id="closeMenu">Закрыть</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Инициализация игры
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Установка размеров canvas
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        
+        // Состояние игры
+        const gameState = {
+            player: {
+                x: canvas.width / 2,
+                y: canvas.height / 2,
+                size: 20,
+                speed: 5,
+                health: 100,
+                hunger: 100,
+                thirst: 100
+            },
+            resources: {
+                wood: 0,
+                stone: 0,
+                food: 0
+            },
+            day: 1,
+            dayTime: 0,
+            dayDuration: 60000, // 60 секунд на день
+            buildings: [],
+            trees: [],
+            stones: [],
+            enemies: [],
+            message: document.getElementById('message'),
+            buildingMenu: document.getElementById('buildingMenu')
+        };
+        
+        // Показать сообщение
+        function showMessage(text, duration = 3000) {
+            gameState.message.textContent = text;
+            gameState.message.classList.add('show');
+            
+            setTimeout(() => {
+                gameState.message.classList.remove('show');
+            }, duration);
+        }
+        
+        // Генерация мира
+        function generateWorld() {
+            // Генерация деревьев
+            for (let i = 0; i < 20; i++) {
+                gameState.trees.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: 30 + Math.random() * 20,
+                    type: 'tree'
+                });
+            }
+            
+            // Генерация камней
+            for (let i = 0; i < 15; i++) {
+                gameState.stones.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: 20 + Math.random() * 15,
+                    type: 'stone'
+                });
+            }
+        }
+        
+        // Обновление состояния игрока
+        function updatePlayer() {
+            // Уменьшение показателей со временем
+            gameState.player.hunger = Math.max(0, gameState.player.hunger - 0.01);
+            gameState.player.thirst = Math.max(0, gameState.player.thirst - 0.015);
+            
+            // Если голод или жажда на нуле, уменьшается здоровье
+            if (gameState.player.hunger === 0 || gameState.player.thirst === 0) {
+                gameState.player.health = Math.max(0, gameState.player.health - 0.05);
+            }
+            
+            // Обновление UI
+            document.getElementById('healthBar').style.width = `${gameState.player.health}%`;
+            document.getElementById('hungerBar').style.width = `${gameState.player.hunger}%`;
+            document.getElementById('thirstBar').style.width = `${gameState.player.thirst}%`;
+            
+            document.getElementById('woodCount').textContent = gameState.resources.wood;
+            document.getElementById('stoneCount').textContent = gameState.resources.stone;
+            document.getElementById('foodCount').textContent = gameState.resources.food;
+            
+            document.getElementById('dayCount').textContent = gameState.day;
+        }
+        
+        // Проверка столкновений
+        function checkCollision(obj1, obj2) {
+            const dx = obj1.x - obj2.x;
+            const dy = obj1.y - obj2.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            return distance < (obj1.size / 2 + obj2.size / 2);
+        }
+        
+        // Сбор ресурсов
+        function collectResource() {
+            for (let tree of gameState.trees) {
+                if (checkCollision(gameState.player, tree)) {
+                    gameState.resources.wood++;
+                    gameState.trees.splice(gameState.trees.indexOf(tree), 1);
+                    showMessage("Собрано дерево!");
+                    return;
+                }
+            }
+            
+            for (let stone of gameState.stones) {
+                if (checkCollision(gameState.player, stone)) {
+                    gameState.resources.stone++;
+                    gameState.stones.splice(gameState.stones.indexOf(stone), 1);
+                    showMessage("Собран камень!");
+                    return;
+                }
+            }
+            
+            showMessage("Рядом нет ресурсов для сбора");
+        }
+        
+        // Потребление ресурсов
+        function consumeResource() {
+            if (gameState.resources.food > 0 && gameState.player.hunger < 100) {
+                gameState.resources.food--;
+                gameState.player.hunger = Math.min(100, gameState.player.hunger + 25);
+                showMessage("Вы поели");
+            } else if (gameState.player.thirst < 100) {
+                gameState.player.thirst = Math.min(100, gameState.player.thirst + 30);
+                showMessage("Вы попили воды из ручья");
+            } else {
+                showMessage("Вам не нужно есть или пить");
+            }
+        }
+        
+        // Строительство
+        function buildStructure(type) {
+            let canBuild = false;
+            
+            switch(type) {
+                case 'shelter':
+                    if (gameState.resources.wood >= 5) {
+                        gameState.resources.wood -= 5;
+                        canBuild = true;
+                        showMessage("Вы построили укрытие!");
+                    } else {
+                        showMessage("Не хватает дерева для постройки укрытия");
+                    }
+                    break;
+                    
+                case 'fire':
+                    if (gameState.resources.wood >= 3 && gameState.resources.stone >= 2) {
+                        gameState.resources.wood -= 3;
+                        gameState.resources.stone -= 2;
+                        canBuild = true;
+                        showMessage("Вы развели костер!");
+                    } else {
+                        showMessage("Не хватает ресурсов для костра");
+                    }
+                    break;
+                    
+                case 'trap':
+                    if (gameState.resources.wood >= 2 && gameState.resources.stone >= 1) {
+                        gameState.resources.wood -= 2;
+                        gameState.resources.stone -= 1;
+                        canBuild = true;
+                        showMessage("Вы установили ловушку!");
+                    } else {
+                        showMessage("Не хватает ресурсов для ловушки");
+                    }
+                    break;
+            }
+            
+            if (canBuild) {
+                gameState.buildings.push({
+                    x: gameState.player.x,
+                    y: gameState.player.y,
+                    type: type
+                });
+            }
+            
+            updateBuildingMenu();
+        }
+        
+        // Обновление меню строительства
+        function updateBuildingMenu() {
+            document.getElementById('buildShelter').className = 
+                gameState.resources.wood >= 5 ? 'building-option' : 'building-option disabled';
+                
+            document.getElementById('buildFire').className = 
+                (gameState.resources.wood >= 3 && gameState.resources.stone >= 2) ? 
+                'building-option' : 'building-option disabled';
+                
+            document.getElementById('buildTrap').className = 
+                (gameState.resources.wood >= 2 && gameState.resources.stone >= 1) ? 
+                'building-option' : 'building-option disabled';
+        }
+        
+        // Отрисовка игры
+        function draw() {
+            // Очистка canvas
+            ctx.fillStyle = '#1a4720';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Отрисовка деревьев
+            ctx.fillStyle = '#3d2b1f';
+            gameState.trees.forEach(tree => {
+                ctx.beginPath();
+                ctx.arc(tree.x, tree.y, tree.size / 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#2d5c2d';
+                ctx.beginPath();
+                ctx.arc(tree.x, tree.y, tree.size / 2 - 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#3d2b1f';
+            });
+            
+            // Отрисовка камней
+            ctx.fillStyle = '#6b6b6b';
+            gameState.stones.forEach(stone => {
+                ctx.beginPath();
+                ctx.arc(stone.x, stone.y, stone.size / 2, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            
+            // Отрисовка построек
+            gameState.buildings.forEach(building => {
+                switch(building.type) {
+                    case 'shelter':
+                        ctx.fillStyle = '#8b4513';
+                        ctx.fillRect(building.x - 25, building.y - 25, 50, 50);
+                        break;
+                    case 'fire':
+                        ctx.fillStyle = '#ff4500';
+                        ctx.beginPath();
+                        ctx.arc(building.x, building.y, 15, 0, Math.PI * 2);
+                        ctx.fill();
+                        break;
+                    case 'trap':
+                        ctx.fillStyle = '#a0522d';
+                        ctx.fillRect(building.x - 15, building.y - 15, 30, 30);
+                        break;
+                }
+            });
+            
+            // Отрисовка игрока
+            ctx.fillStyle = '#4a76a8';
+            ctx.beginPath();
+            ctx.arc(gameState.player.x, gameState.player.y, gameState.player.size / 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Отрисовка направления игрока
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(gameState.player.x, gameState.player.y);
+            ctx.lineTo(
+                gameState.player.x + Math.cos(0) * (gameState.player.size / 2 + 10),
+                gameState.player.y + Math.sin(0) * (gameState.player.size / 2 + 10)
+            );
+            ctx.stroke();
+        }
+        
+        // Игровой цикл
+        function gameLoop() {
+            updatePlayer();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Обработка ввода
+        const keys = {};
+        
+        window.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            
+            if (e.key === 'e' || e.key === 'у') {
+                collectResource();
+            }
+            
+            if (e.key === 'f' || e.key === 'а') {
+                consumeResource();
+            }
+            
+            if (e.key === 'b' || e.key === 'и') {
+                updateBuildingMenu();
+                gameState.buildingMenu.style.display = 'flex';
+            }
+        });
+        
+        window.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+        
+        // Обработка движения
+        function handleMovement() {
+            if (keys['w'] || keys['ц']) {
+                gameState.player.y = Math.max(gameState.player.size / 2, gameState.player.y - gameState.player.speed);
+            }
+            if (keys['s'] || keys['ы']) {
+                gameState.player.y = Math.min(canvas.height - gameState.player.size / 2, gameState.player.y + gameState.player.speed);
+            }
+            if (keys['a'] || keys['ф']) {
+                gameState.player.x = Math.max(gameState.player.size / 2, gameState.player.x - gameState.player.speed);
+            }
+            if (keys['d'] || keys['в']) {
+                gameState.player.x = Math.min(canvas.width - gameState.player.size / 2, gameState.player.x + gameState.player.speed);
+            }
+        }
+        
+        // Обработка кликов в меню строительства
+        document.getElementById('buildShelter').addEventListener('click', () => {
+            if (gameState.resources.wood >= 5) {
+                buildStructure('shelter');
+            }
+        });
+        
+        document.getElementById('buildFire').addEventListener('click', () => {
+            if (gameState.resources.wood >= 3 && gameState.resources.stone >= 2) {
+                buildStructure('fire');
+            }
+        });
+        
+        document.getElementById('buildTrap').addEventListener('click', () => {
+            if (gameState.resources.wood >= 2 && gameState.resources.stone >= 1) {
+                buildStructure('trap');
+            }
+        });
+        
+        document.getElementById('closeMenu').addEventListener('click', () => {
+            gameState.buildingMenu.style.display = 'none';
+        });
+        
+        // Обновление движения
+        setInterval(handleMovement, 16);
+        
+        // Запуск игры
+        generateWorld();
+        showMessage("Добро пожаловать в Лесное Выживание! Собирайте ресурсы, стройте укрытия и выживайте как можно дольше.", 5000);
+        gameLoop();
+    </script>
+</body>
+                  </html>
